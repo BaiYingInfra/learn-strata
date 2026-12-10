@@ -1,0 +1,72 @@
+# .understandignore — Strata engine-core scope (chosen via /understand)
+# Syntax: same as .gitignore (globs, # comments, ! negation, trailing / for dirs)
+
+# --- Scope: engine core only ---
+app/
+docs/
+terminal/
+tools/
+notices/
+.github/
+engine/tests/
+engine/bench/
+engine/third_party/
+engine/spark/
+
+# Root files outside the engine scope (keep README.md and AGENTS.md for context)
+/setup.sh
+/START-HERE.bat
+/UPDATE.bat
+/SUPPORTERS.md
+/LICENSE
+/.gitattributes
+
+# --- Generated / vendored / runtime artifacts (from .gitignore) ---
+build*/
+pack/
+logs/
+.pytest_cache/
+*.pyc
+*.nsys-rep
+*.sqlite
+*.npz
+*.occ1
+td.log
+*.done
+*.dmg
+*.zip
+_tmp_audit/
+.cursor/
+*.tool-media/
+
+# --- Test files (excluded by user choice) ---
+# C++
+**/*_test.cc
+**/*_test.cpp
+**/*_test.cxx
+**/*Test.cc
+**/*Test.cpp
+**/*_unittest.cc
+**/*_unittest.cpp
+**/*_browsertest.cc
+**/*_benchmark.cc
+**/*Benchmark.cpp
+# Python
+**/test_*.py
+**/*_test.py
+**/tests.py
+**/conftest.py
+# Shell / other
+**/*_test.sh
+**/test_*.sh
+
+# --- Binary / media assets ---
+*.png
+*.jpg
+*.svg
+*.bin
+*.gz
+*.exe
+*.obj
+*.dll
+*.pdf

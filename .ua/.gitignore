@@ -1,0 +1,5 @@
+# Understand-Anything scratch — keep final artifacts, ignore run scratch
+.trash-*/
+tmp/
+intermediate/*
+!intermediate/scan-result.json
