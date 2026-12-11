@@ -8,6 +8,7 @@
 #   ARCHS="121" OUT=/tmp/eng JOBS=8 engine/spark/build_engine.sh
 #   SHAPE=q4_lite engine/spark/build_engine.sh      # the engine of a model shape (tools/packaging/shape_build.sh)
 #   STRATA_CMAKE_EXTRA="-DSTRATA_GEOMETRY_FILE=/abs/path/geometry.hpp"   more configure arguments for the engine build
+#   STRATA_CUDA_DIR=/usr/local/cuda-13.4            use this toolkit for compilation and library collection
 #
 # The result is the folder setup.py keeps a ready-made engine in: copy it to Strata/engine on the Spark and run
 # ./setup.sh there (docs/DGX_SPARK_LINUX.md).  tools/packaging/build_cuda_linux_aarch64.sh runs this and then makes the engine
@@ -33,7 +34,13 @@ if ! command -v nvcc >/dev/null 2>&1 && [ -x /usr/local/cuda/bin/nvcc ]; then
   PATH=/usr/local/cuda/bin:$PATH
   export PATH
 fi
-cudafull=$(nvcc --version | sed -n 's/.*release \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | head -1)
+if [ -n "${STRATA_CUDA_DIR:-}" ]; then
+  cuda_lib="$STRATA_CUDA_DIR/lib64"
+  export CUDACXX="$STRATA_CUDA_DIR/bin/nvcc" CUDAToolkit_ROOT="$STRATA_CUDA_DIR"
+else
+  cuda_lib=/usr/local/cuda/lib64
+fi
+cudafull=$("${CUDACXX:-nvcc}" --version | sed -n 's/.*release \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | head -1)
 case "$cudafull" in
   13.0|13.1) ;;
   13.2) echo "build_engine.sh: warning: CUDA 13.2.0 / 13.2.1 miscompiled the engine for sm_120 (13.2.2 is fixed;" \
@@ -96,9 +103,9 @@ if [ "${BUILD_VISION:-1}" = 1 ] && [ -f "$vision_dir/bin/strata-vision" ]; then
   vision_json=", \"vision_archs\": \"$archs\""
 fi
 # the CUDA libraries the engine loads (cuBLAS, cuBLASLt, cudart) go beside it: the Spark needs only its driver
-"$py" tools/packaging/collect_libs.py --binary "$build/strata" --search /usr/local/cuda/lib64 --out "$out" --also 'libcublasLt.so*'
+"$py" tools/packaging/collect_libs.py --binary "$build/strata" --search "$cuda_lib" --out "$out" --also 'libcublasLt.so*'
 if [ -n "$q4lite_bin" ]; then      # the second program: its libraries beside it too, and its own version check
-  "$py" tools/packaging/collect_libs.py --binary "$q4lite_bin" --search /usr/local/cuda/lib64 --out "$out"
+  "$py" tools/packaging/collect_libs.py --binary "$q4lite_bin" --search "$cuda_lib" --out "$out"
   said=$(env LD_LIBRARY_PATH="$out" "$out/strata-q4-lite" --version | head -n 1)
   [ "$said" = "strata-q4-lite $ver" ] || { echo "build_engine.sh: strata-q4-lite --version says '$said', not 'strata-q4-lite $ver'" >&2; exit 1; }
   echo "build_engine.sh: $said"
