@@ -91,6 +91,12 @@ def main() -> int:
     ap.add_argument("--split-2", type=Path, help="strata-split-2.exe built with STRATA_BUILD_SPLIT=ON (packaged as strata-split-2-amd.exe)")
     ap.add_argument("--extra-exe", type=Path, action="append", default=[], help="one more program for the zip (e.g. strata-q4-lite.exe of a SHAPE=q4_lite package): copied beside the others, its ROCm DLL imports followed too")
     a = ap.parse_args()
+    if os.name == "nt":
+        # Some gfx1151 Tensile filenames outgrow MAX_PATH in nested build worktrees.
+        out = str(a.out.resolve())
+        if not out.startswith("\\\\?\\"):
+            out = "\\\\?\\UNC\\" + out[2:] if out.startswith("\\\\") else "\\\\?\\" + out
+        a.out = Path(out)
     archs = [x for x in re.split(r"[;, ]+", a.archs) if x]
     rbin = a.rocm / "bin"
     objdump = a.rocm / "lib" / "llvm" / "bin" / "llvm-objdump.exe"
